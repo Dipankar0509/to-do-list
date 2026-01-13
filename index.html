@@ -1,0 +1,329 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<title>Smart To-Do Dashboard</title>
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+
+<link href="https://fonts.googleapis.com/css2?family=Poppins:wght@300;400;500;600;700&display=swap" rel="stylesheet">
+
+<style>
+* {
+  margin: 0;
+  padding: 0;
+  box-sizing: border-box;
+  font-family: "Poppins", sans-serif;
+}
+
+body {
+  background: #f5f7fb;
+  color: #1f2937;
+  min-height: 100vh;
+}
+
+/* Layout */
+.app {
+  max-width: 1200px;
+  margin: auto;
+  padding: 2rem;
+}
+
+/* Header */
+.header {
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  margin-bottom: 2rem;
+}
+
+.header h1 {
+  font-size: 1.8rem;
+  font-weight: 600;
+}
+
+.logout {
+  background: #ef4444;
+  color: white;
+  padding: 0.5rem 1rem;
+  border-radius: 8px;
+  border: none;
+  cursor: pointer;
+}
+
+/* Stats */
+.stats {
+  display: grid;
+  grid-template-columns: repeat(3,1fr);
+  gap: 1rem;
+  margin-bottom: 1.5rem;
+}
+
+.stat {
+  background: white;
+  padding: 1.2rem;
+  border-radius: 12px;
+  box-shadow: 0 5px 15px rgba(0,0,0,0.05);
+  text-align: center;
+}
+
+.stat h3 {
+  font-size: 0.9rem;
+  color: #6b7280;
+}
+
+.stat span {
+  font-size: 1.5rem;
+  font-weight: 600;
+}
+
+/* Task Input */
+.task-form {
+  display: grid;
+  grid-template-columns: 2fr 1fr 1fr 1fr auto;
+  gap: 0.5rem;
+  margin-bottom: 1rem;
+}
+
+input, select {
+  padding: 0.7rem;
+  border-radius: 8px;
+  border: 1px solid #e5e7eb;
+  outline: none;
+}
+
+.add-btn {
+  background: #4f46e5;
+  color: white;
+  border: none;
+  border-radius: 8px;
+  padding: 0 1rem;
+  cursor: pointer;
+}
+
+/* Filters */
+.filters {
+  display: flex;
+  gap: 0.5rem;
+  margin-bottom: 1rem;
+}
+
+.filters button {
+  background: #e5e7eb;
+  border: none;
+  padding: 0.4rem 0.8rem;
+  border-radius: 6px;
+  cursor: pointer;
+}
+
+/* Task List */
+ul {
+  list-style: none;
+}
+
+li {
+  background: white;
+  padding: 1rem;
+  border-radius: 12px;
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  margin-bottom: 0.7rem;
+  box-shadow: 0 4px 12px rgba(0,0,0,0.04);
+}
+
+li.completed {
+  opacity: 0.6;
+  text-decoration: line-through;
+}
+
+.task-info small {
+  display: block;
+  color: #6b7280;
+}
+
+.priority {
+  padding: 0.2rem 0.6rem;
+  border-radius: 6px;
+  font-size: 0.7rem;
+  margin-right: 0.5rem;
+}
+
+.high { background: #fee2e2; color: #b91c1c; }
+.medium { background: #fef3c7; color: #92400e; }
+.low { background: #dcfce7; color: #166534; }
+
+.task-actions button {
+  border: none;
+  background: transparent;
+  cursor: pointer;
+  font-size: 1rem;
+}
+
+/* Login */
+.login {
+  max-width: 400px;
+  margin: auto;
+  margin-top: 10%;
+  background: white;
+  padding: 2rem;
+  border-radius: 16px;
+  box-shadow: 0 10px 30px rgba(0,0,0,0.1);
+  text-align: center;
+}
+
+.login input {
+  width: 100%;
+  margin-bottom: 1rem;
+}
+
+.login button {
+  width: 100%;
+  background: #4f46e5;
+  color: white;
+  padding: 0.6rem;
+  border: none;
+  border-radius: 8px;
+}
+.hidden { display: none; }
+</style>
+</head>
+
+<body>
+
+<div id="loginPage" class="login">
+  <h2>Login</h2><br>
+  <input id="userId" placeholder="User ID">
+  <input id="password" type="password" placeholder="Password">
+  <button onclick="login()">Login</button>
+  <p id="loginError"></p>
+</div>
+
+<div id="appPage" class="app hidden">
+  <div class="header">
+    <h1>Smart To-Do Dashboard</h1>
+    <button class="logout" onclick="logout()">Logout</button>
+  </div>
+
+  <div class="stats">
+    <div class="stat"><h3>Total</h3><span id="total"></span></div>
+    <div class="stat"><h3>Completed</h3><span id="completed"></span></div>
+    <div class="stat"><h3>Pending</h3><span id="pending"></span></div>
+  </div>
+
+  <div class="task-form">
+    <input id="taskText" placeholder="Task name">
+    <input type="date" id="taskDate">
+    <select id="taskPriority">
+      <option value="low">Low</option>
+      <option value="medium">Medium</option>
+      <option value="high">High</option>
+    </select>
+    <input id="taskCategory" placeholder="Category">
+    <button class="add-btn" onclick="addTask()">Add</button>
+  </div>
+
+  <div class="filters">
+    <button onclick="filterTasks('all')">All</button>
+    <button onclick="filterTasks('pending')">Pending</button>
+    <button onclick="filterTasks('completed')">Completed</button>
+    <button onclick="clearAll()">Clear</button>
+  </div>
+
+  <ul id="taskList"></ul>
+</div>
+
+<script>
+if (localStorage.getItem("loggedIn")) showApp();
+
+function login() {
+  if (userId.value === "abc" && password.value === "123") {
+    localStorage.setItem("loggedIn", true);
+    showApp();
+  } else loginError.textContent = "Invalid credentials";
+}
+
+function logout() {
+  localStorage.clear();
+  location.reload();
+}
+
+function showApp() {
+  loginPage.classList.add("hidden");
+  appPage.classList.remove("hidden");
+  render();
+}
+
+let tasks = JSON.parse(localStorage.getItem("tasks")) || [];
+let currentFilter = "all";
+
+function save() {
+  localStorage.setItem("tasks", JSON.stringify(tasks));
+  render();
+}
+
+function addTask() {
+  if (!taskText.value) return;
+  tasks.push({
+    text: taskText.value,
+    date: taskDate.value,
+    priority: taskPriority.value,
+    category: taskCategory.value,
+    completed: false
+  });
+  taskText.value = taskDate.value = taskCategory.value = "";
+  save();
+}
+
+function toggle(i) {
+  tasks[i].completed = !tasks[i].completed;
+  save();
+}
+
+function del(i) {
+  tasks.splice(i,1);
+  save();
+}
+
+function filterTasks(f) {
+  currentFilter = f;
+  render();
+}
+
+function clearAll() {
+  if(confirm("Delete all tasks?")) {
+    tasks = [];
+    save();
+  }
+}
+
+function render() {
+  taskList.innerHTML = "";
+  let filtered = tasks.filter(t =>
+    currentFilter === "all" ||
+    (currentFilter === "completed" && t.completed) ||
+    (currentFilter === "pending" && !t.completed)
+  );
+
+  total.textContent = tasks.length;
+  completed.textContent = tasks.filter(t=>t.completed).length;
+  pending.textContent = tasks.filter(t=>!t.completed).length;
+
+  filtered.forEach((t,i)=>{
+    const li = document.createElement("li");
+    li.className = t.completed ? "completed" : "";
+    li.innerHTML = `
+      <div class="task-info" onclick="toggle(${i})">
+        <span class="priority ${t.priority}">${t.priority.toUpperCase()}</span>
+        <strong>${t.text}</strong>
+        <small>${t.category || "General"} | ${t.date || "No date"}</small>
+      </div>
+      <div class="task-actions">
+        <button onclick="del(${i})">🗑️</button>
+      </div>
+    `;
+    taskList.appendChild(li);
+  });
+}
+</script>
+</body>
+</html>
